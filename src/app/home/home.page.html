@@ -1,0 +1,209 @@
+
+<ion-content [fullscreen]="true" class="admin-content">
+  <div class="admin-layout">
+    <!-- Sidebar -->
+    <div class="sidebar-container">
+      <app-sidebar></app-sidebar>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+      <div class="dashboard-container">
+        <!-- Dashboard Header -->
+        <div class="dashboard-header">
+          <div class="header-content">
+            <h1>Dashboard</h1>
+            <p>Overview of your FetchSafe Admin system</p>
+          </div>
+          <div class="header-actions">
+            <ion-button fill="outline" size="small" (click)="refreshDashboard()" [disabled]="loading">
+              <ion-icon name="refresh-outline" slot="start"></ion-icon>
+              {{ loading ? 'Refreshing...' : 'Refresh' }}
+            </ion-button>
+          </div>
+        </div>
+
+        <!-- Loading State -->
+        <div class="loading-container" *ngIf="loading">
+          <ion-spinner name="crescent"></ion-spinner>
+          <p>Loading dashboard data...</p>
+        </div>
+
+        <!-- Error State -->
+        <div class="error-container" *ngIf="!loading && errorMsg">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          <h3>Failed to load dashboard</h3>
+          <p>{{ errorMsg }}</p>
+        </div>
+
+        <!-- Dashboard Content -->
+        <div class="dashboard-content" *ngIf="!loading && !errorMsg && (stats$ | async) as stats">
+
+          <!-- Statistics Cards -->
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon users">
+                <ion-icon name="people-outline"></ion-icon>
+              </div>
+              <div class="stat-content">
+                <h3>{{ stats.totalUsers }}</h3>
+                <p>Registered Users</p>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon families">
+                <ion-icon name="people-circle-outline"></ion-icon>
+              </div>
+              <div class="stat-content">
+                <h3>{{ stats.totalFamilies }}</h3>
+                <p>Total Families</p>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon schedules">
+                <ion-icon name="calendar-outline"></ion-icon>
+              </div>
+              <div class="stat-content">
+                <h3>{{ stats.totalSchedules }}</h3>
+                <p>Schedules</p>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon alerts">
+                <ion-icon name="warning-outline"></ion-icon>
+              </div>
+              <div class="stat-content">
+                <h3>{{ stats.totalAlerts }}</h3>
+                <p>Panic Alerts</p>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon consent">
+                <ion-icon name="document-text-outline"></ion-icon>
+              </div>
+              <div class="stat-content">
+                <h3>{{ stats.totalConsentLetters }}</h3>
+                <p>Consent Letters</p>
+              </div>
+            </div>
+
+            <div class="stat-card">
+              <div class="stat-icon pending">
+                <ion-icon name="hourglass-outline"></ion-icon>
+              </div>
+              <div class="stat-content">
+                <h3>{{ stats.pendingJoinRequests }}</h3>
+                <p>Pending Requests</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Activity Sections -->
+          <div class="activity-grid">
+
+            <!-- Recent Users -->
+            <div class="activity-card">
+              <div class="activity-header">
+                <h3>
+                  <ion-icon name="people-outline"></ion-icon>
+                  Recent Users
+                </h3>
+                <ion-button fill="clear" size="small" routerLink="/accounts">
+                  View All
+                  <ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
+                </ion-button>
+              </div>
+              <div class="activity-content">
+                <div class="activity-item" *ngFor="let user of stats.recentUsers">
+                  <div class="item-avatar">
+                    <img *ngIf="getUserAvatar(user)" [src]="getUserAvatar(user)" [alt]="getUserName(user)" />
+                    <ion-icon *ngIf="!getUserAvatar(user)" name="person-circle-outline"></ion-icon>
+                  </div>
+                  <div class="item-content">
+                    <h4>{{ getUserName(user) }}</h4>
+                    <p>{{ user.email || user.contactNumber || 'User' }}</p>
+                  </div>
+                  <div class="item-time">
+                    <span>{{ formatTime(user) }}</span>
+                  </div>
+                </div>
+                <div class="empty-state" *ngIf="stats.recentUsers.length === 0">
+                  <ion-icon name="people-outline"></ion-icon>
+                  <p>No recent registrations</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Schedules -->
+            <div class="activity-card">
+              <div class="activity-header">
+                <h3>
+                  <ion-icon name="calendar-outline"></ion-icon>
+                  Recent Schedules
+                </h3>
+                <ion-button fill="clear" size="small" routerLink="/schedules">
+                  View All
+                  <ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
+                </ion-button>
+              </div>
+              <div class="activity-content">
+                <div class="schedule-item" *ngFor="let schedule of stats.recentSchedules; let i = index">
+                  <div class="schedule-card">
+                    <div class="schedule-icon">
+                      <ion-icon name="calendar"></ion-icon>
+                    </div>
+                    <div class="schedule-info">
+                      <div class="schedule-title">{{ getFullScheduleInfo(schedule) }}</div>
+                      <div class="schedule-created">Created: {{ formatTime(schedule) }}</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="empty-state" *ngIf="stats.recentSchedules.length === 0">
+                  <ion-icon name="calendar-outline"></ion-icon>
+                  <p>No recent scheduling activity</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent Alerts -->
+            <div class="activity-card">
+              <div class="activity-header">
+                <h3>
+                  <ion-icon name="warning-outline"></ion-icon>
+                  Recent Alerts
+                </h3>
+                <ion-button fill="clear" size="small" routerLink="/panic-alert">
+                  View All
+                  <ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
+                </ion-button>
+              </div>
+              <div class="activity-content">
+                <div class="activity-item" *ngFor="let alert of stats.recentAlerts">
+                  <div class="item-avatar alert-icon">
+                    <ion-icon name="warning"></ion-icon>
+                  </div>
+                  <div class="item-content">
+                    <h4>{{ alert.familyName || getAlertType(alert) }}</h4>
+                    <p>{{ getAlertType(alert) }}{{ alert.status ? ' • ' + alert.status : '' }}</p>
+                  </div>
+                  <div class="item-time">
+                    <span>{{ formatTime(alert) }}</span>
+                  </div>
+                </div>
+                <div class="empty-state" *ngIf="stats.recentAlerts.length === 0">
+                  <ion-icon name="shield-checkmark-outline"></ion-icon>
+                  <p>All clear - no recent alerts</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</ion-content>

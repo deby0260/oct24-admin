@@ -1,0 +1,134 @@
+<ion-content [fullscreen]="true" class="admin-content">
+  <div class="admin-layout">
+    <div class="sidebar-container">
+      <app-sidebar></app-sidebar>
+    </div>
+
+    <div class="main-content">
+      <div class="page-content">
+        <div class="page-header">
+          <div>
+            <h2>Panic Alerts</h2>
+            <p>Monitor and respond to panic alerts from users.</p>
+          </div>
+          <ion-chip *ngIf="!(loading) && (alerts$ | async) as alerts">
+            <ion-icon name="alert-circle-outline"></ion-icon>
+            <ion-label>Total Alerts: {{ alerts.length }}</ion-label>
+          </ion-chip>
+        </div>
+
+        <div class="loading" *ngIf="loading">
+          <ion-spinner name="crescent"></ion-spinner>
+          <p>Loading alerts…</p>
+        </div>
+
+        <div class="empty" *ngIf="!loading && errorMsg">
+          <ion-icon name="warning-outline"></ion-icon>
+          <h3>Couldn’t load panic alerts</h3>
+          <p>{{ errorMsg }}</p>
+        </div>
+
+        <ng-container *ngIf="!loading && !errorMsg">
+          <ng-container *ngIf="(alerts$ | async) as alerts">
+
+            <div class="empty" *ngIf="alerts.length === 0">
+              <ion-icon name="shield-checkmark-outline"></ion-icon>
+              <h3>No active alerts</h3>
+              <p>New panic alerts will appear here instantly.</p>
+            </div>
+
+            <ion-accordion-group class="alerts-acc" [multiple]="true" *ngIf="alerts.length > 0">
+              <ion-accordion class="alert-card" *ngFor="let a of alerts; trackBy: trackByAlert" [value]="a.id">
+                <!-- Header -->
+                <ion-item slot="header" lines="full" button>
+                  <ion-icon name="alert-outline" slot="start"></ion-icon>
+                  <ion-label>
+                    <h3 class="title">
+                      {{ a.emergencyType || 'Panic Button Alert' }}
+                      <span *ngIf="a.familyName"> • {{ a.familyName }}</span>
+                    </h3>
+                    <p class="sub">
+                      <ng-container *ngIf="a.alertTime">Time: {{ a.alertTime }}</ng-container>
+                      <ng-container *ngIf="a.location"> • Location: {{ a.location }}</ng-container>
+                      <ng-container *ngIf="a.ownerName"> • Parent: {{ a.ownerName }}</ng-container>
+                    </p>
+                  </ion-label>
+                  <ion-chip [color]="(a.status || 'Active').toLowerCase() === 'active' ? 'danger' : 'success'" slot="end">
+                    <ion-label>{{ a.status || (a.resolved ? 'Resolved' : 'Active') }}</ion-label>
+                  </ion-chip>
+                </ion-item>
+
+                <!-- Body -->
+                <div class="alert-content" slot="content">
+                  <!-- Children -->
+                  <div class="section" *ngIf="a.children?.length">
+                    <div class="section-title">Child/Children</div>
+                    <div class="children-row">
+                      <div class="child-chip" *ngFor="let c of a.children">
+                        <div class="avatar" [class.placeholder]="!c.avatar">
+                          <img *ngIf="c.avatar; else childPh" [src]="safeUrl(c.avatar)" alt="child photo" />
+                          <ng-template #childPh>
+                            <ion-icon name="happy-outline"></ion-icon>
+                          </ng-template>
+                        </div>
+                        <div class="meta">
+                          <div class="name">{{ c.name }}</div>
+                          <div class="grade" *ngIf="c.grade">Grade: {{ c.grade }}</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Fetchers -->
+                  <div class="section" *ngIf="a.fetchers?.length">
+                    <div class="section-title">Fetchers</div>
+                    <div class="fetchers-grid">
+                      <ion-card class="fetcher" *ngFor="let f of a.fetchers">
+                        <ion-card-header>
+                          <div class="avatar" [class.placeholder]="!f.avatar">
+                            <img *ngIf="f.avatar; else np" [src]="safeUrl(f.avatar)" alt="fetcher photo" />
+                            <ng-template #np><ion-icon name="person-outline"></ion-icon></ng-template>
+                          </div>
+                          <div class="meta">
+                            <ion-card-title>{{ f.name }}</ion-card-title>
+                            <ion-card-subtitle>
+                              Role: {{ f.role === 'parent' ? 'Parent' : 'Companion' }}
+                              <ng-container *ngIf="f.contact"> • Contact: {{ f.contact }}</ng-container>
+                            </ion-card-subtitle>
+                          </div>
+                        </ion-card-header>
+                      </ion-card>
+                    </div>
+                  </div>
+
+                  <!-- Meta -->
+                  <div class="section meta-section">
+                    <div class="kv" *ngIf="a.triggeredBy">
+                      <span class="k">Triggered By</span><span class="v">{{ a.triggeredBy }}</span>
+                    </div>
+                    <div class="kv" *ngIf="a.triggeredById">
+                      <span class="k">Triggered By (UID)</span><span class="v">{{ a.triggeredById }}</span>
+                    </div>
+                    <div class="kv" *ngIf="a.totals?.children !== undefined">
+                      <span class="k">Total Children</span><span class="v">{{ a.totals?.children }}</span>
+                    </div>
+                    <div class="kv" *ngIf="a.totals?.fetchers !== undefined">
+                      <span class="k">Total Fetchers</span><span class="v">{{ a.totals?.fetchers }}</span>
+                    </div>
+                    <div class="kv" *ngIf="a.totals?.members !== undefined">
+                      <span class="k">Total Family Members</span><span class="v">{{ a.totals?.members }}</span>
+                    </div>
+                    <div class="kv" *ngIf="a.deviceInfo">
+                      <span class="k">Device</span><span class="v">{{ a.deviceInfo }}</span>
+                    </div>
+                  </div>
+                </div>
+              </ion-accordion>
+            </ion-accordion-group>
+
+          </ng-container>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</ion-content>

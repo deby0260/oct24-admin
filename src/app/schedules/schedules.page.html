@@ -1,0 +1,111 @@
+<ion-content [fullscreen]="true" class="admin-content">
+  <div class="admin-layout">
+    <div class="sidebar-container">
+      <app-sidebar></app-sidebar>
+    </div>
+
+    <div class="main-content">
+      <div class="page-content">
+
+        <div class="page-header">
+          <div>
+            <h2>Schedules</h2>
+            <p>View and manage user schedules and appointments.</p>
+          </div>
+          <ion-chip *ngIf="!(loading) && (schedules$ | async) as sch">
+            <ion-icon name="calendar-outline"></ion-icon>
+            <ion-label>Total: {{ sch.length }}</ion-label>
+          </ion-chip>
+        </div>
+
+        <div class="loading" *ngIf="loading">
+          <ion-spinner name="crescent"></ion-spinner>
+          <p>Loading schedules…</p>
+        </div>
+
+        <div class="empty" *ngIf="!loading && errorMsg">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          <h3>Couldn’t load schedules</h3>
+          <p>{{ errorMsg }}</p>
+        </div>
+
+        <ng-container *ngIf="!loading && !errorMsg">
+          <ng-container *ngIf="(schedules$ | async) as schedules">
+
+            <div class="empty" *ngIf="schedules.length === 0">
+              <ion-icon name="calendar-number-outline"></ion-icon>
+              <h3>No schedules yet</h3>
+              <p>New schedules will appear here as they’re created.</p>
+            </div>
+
+            <ion-accordion-group class="sched-acc" [multiple]="true" *ngIf="schedules.length > 0">
+              <ion-accordion class="sched-card" *ngFor="let s of schedules; trackBy: trackBySchedule" [value]="s.id">
+                <ion-item slot="header" lines="full" button>
+                  <ion-icon name="calendar-outline" slot="start"></ion-icon>
+                  <ion-label>
+                    <h3 class="title">
+                      {{ s.familyName }}
+                      <span *ngIf="s.date">• {{ s.date }}</span>
+                      <span *ngIf="s.day">({{ s.day }})</span>
+                      <span *ngIf="s.time">• {{ s.time }}</span>
+                    </h3>
+                    <p class="sub" *ngIf="s.createdAt">Created: {{ s.createdAt }}</p>
+                  </ion-label>
+
+                  <!-- Status chip -->
+                  <div slot="end" *ngIf="s.status as st">
+                    <ion-chip [color]="(st | lowercase) === 'completed' ? 'success'
+                                     : ((st | lowercase) === 'active' ? 'primary' : 'medium')">
+                      <ion-icon [name]="(st | lowercase) === 'completed' ? 'checkmark-circle' : 'time-outline'"></ion-icon>
+                      <ion-label>{{ st }}</ion-label>
+                    </ion-chip>
+                  </div>
+                </ion-item>
+
+                <div class="sched-content" slot="content">
+                  <!-- Child -->
+                  <div class="section" *ngIf="s.child as c">
+                    <div class="section-title">Child</div>
+                    <div class="child-chip">
+                      <div class="avatar" [class.placeholder]="!c.avatar">
+                        <img *ngIf="c.avatar; else childPh" [src]="safeUrl(c.avatar)" alt="child photo" />
+                        <ng-template #childPh><ion-icon name="happy-outline"></ion-icon></ng-template>
+                      </div>
+                      <div class="meta">
+                        <div class="name">{{ c.name }}</div>
+                        <div class="grade" *ngIf="c.grade">Grade: {{ c.grade }}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Fetcher -->
+                  <div class="section" *ngIf="s.fetcher as f">
+                    <div class="section-title">Fetcher</div>
+                    <ion-card class="fetcher">
+                      <ion-card-header>
+                        <div class="avatar" [class.placeholder]="!f.avatar">
+                          <img *ngIf="f.avatar; else noPic" [src]="safeUrl(f.avatar)" alt="fetcher photo" />
+                          <ng-template #noPic><ion-icon name="person-outline"></ion-icon></ng-template>
+                        </div>
+                        <div class="meta">
+                          <ion-card-title>{{ f.name }}</ion-card-title>
+                          <ion-card-subtitle>
+                            Role: {{ f.role === 'parent' ? 'Parent' : 'Companion' }}
+                            <ng-container *ngIf="s.parentName"> • Parent: {{ s.parentName }}</ng-container>
+                          </ion-card-subtitle>
+                        </div>
+                      </ion-card-header>
+                    </ion-card>
+                  </div>
+
+                </div>
+              </ion-accordion>
+            </ion-accordion-group>
+
+          </ng-container>
+        </ng-container>
+
+      </div>
+    </div>
+  </div>
+</ion-content>

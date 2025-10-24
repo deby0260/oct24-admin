@@ -1,0 +1,240 @@
+<ion-content [fullscreen]="true" class="admin-content">
+  <div class="admin-layout">
+    <div class="sidebar-container">
+      <app-sidebar></app-sidebar>
+    </div>
+
+    <div class="main-content">
+      <div class="page-content">
+
+        <!-- Page Header -->
+        <div class="page-header">
+          <div class="header-left">
+            <h2>Family Lists</h2>
+            <p>Families, members, and their roles.</p>
+          </div>
+          <ion-chip class="total-families" *ngIf="!(loading) && (filteredFamilies$ | async) as fams">
+            <ion-icon name="people-outline"></ion-icon>
+            <ion-label>Total Families: {{ fams.length }}</ion-label>
+          </ion-chip>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="search-container" *ngIf="allFamilies.length > 0 && !loading">
+          <ion-searchbar
+            [(ngModel)]="searchTerm"
+            (ionInput)="onSearchInput($event)"
+            (ionClear)="clearSearch()"
+            placeholder="Search families by name, child, grade, or contact..."
+            debounce="300"
+            show-clear-button="focus">
+          </ion-searchbar>
+        </div>
+
+        <div class="loading-container" *ngIf="loading">
+          <ion-spinner name="crescent"></ion-spinner>
+          <p>Loading families…</p>
+        </div>
+
+        <div class="empty-state" *ngIf="!loading && errorMsg">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          <h3>Couldn’t load family lists</h3>
+          <p>{{ errorMsg }}</p>
+        </div>
+
+        <ng-container *ngIf="!loading && !errorMsg">
+          <ng-container *ngIf="(filteredFamilies$ | async) as families">
+            <!-- Empty state when no families exist -->
+            <div class="empty-state" *ngIf="families.length === 0 && !searchTerm">
+              <ion-icon name="people-outline"></ion-icon>
+              <h3>No families yet</h3>
+              <p>Entries from “List Of Families” and “Join Requests” will appear here.</p>
+            </div>
+
+            <!-- Empty state when search returns no results -->
+            <div class="empty-state" *ngIf="families.length === 0 && searchTerm">
+              <ion-icon name="search-outline"></ion-icon>
+              <h3>No results found</h3>
+              <p>No families match your search for "<strong>{{ searchTerm }}</strong>"</p>
+              <ion-button fill="outline" (click)="clearSearch()">
+                <ion-icon name="close-outline" slot="start"></ion-icon>
+                Clear Search
+              </ion-button>
+            </div>
+
+            <!-- Family Grid View -->
+            <div class="families-grid" *ngIf="allFamilies.length > 0 && !selectedFamily">
+              <div class="family-card" *ngFor="let f of allFamilies; trackBy: trackByFamily">
+                <div class="card-header">
+                  <div class="family-avatar" [class.placeholder]="!f.childAvatar">
+                    <img *ngIf="f.childAvatar; else placeholder" [src]="safeUrl(f.childAvatar)" alt="family" />
+                    <ng-template #placeholder><ion-icon name="person-outline"></ion-icon></ng-template>
+                  </div>
+                </div>
+                <div class="card-title">{{ f.familyName }}</div>
+                <div class="card-stats">
+                  <div class="stat">
+                    <div class="stat-value">{{ getMembersCount(f) }}</div>
+                    <div class="stat-label">MEMBERS</div>
+                  </div>
+                  <div class="stat">
+                    <div class="stat-value">{{ getSchedulesCount(f) }}</div>
+                    <div class="stat-label">SCHEDULES</div>
+                  </div>
+                  <div class="stat">
+                    <div class="stat-value">{{ getChildrenCount(f) }}</div>
+                    <div class="stat-label">CHILD</div>
+                  </div>
+                </div>
+                <ion-button class="view-profile-btn" (click)="selectFamily(f)">View Profile</ion-button>
+              </div>
+            </div>
+
+            <!-- Profile View - Family Members and Schedules -->
+            <div class="profile-view" *ngIf="selectedFamily">
+              <!-- Back Button -->
+              <div class="profile-header">
+                <ion-button fill="clear" (click)="deselectFamily()">
+                  <ion-icon name="chevron-back" slot="start"></ion-icon>
+                  Back
+                </ion-button>
+              </div>
+
+              <!-- Family Name and Child Info -->
+              <div class="family-profile-header">
+                <div class="family-avatar-large" [class.placeholder]="!selectedFamily.childAvatar">
+                  <img *ngIf="selectedFamily.childAvatar; else placeholderLarge" [src]="safeUrl(selectedFamily.childAvatar)" alt="family" />
+                  <ng-template #placeholderLarge><ion-icon name="person-outline"></ion-icon></ng-template>
+                </div>
+                <div class="family-info">
+                  <h2>{{ selectedFamily.familyName }}</h2>
+                  <p class="child-name" *ngIf="selectedFamily.childName">Child: <strong>{{ selectedFamily.childName }}</strong></p>
+                  <p class="grade-level" *ngIf="selectedFamily.gradeLevel">Grade: <strong>{{ selectedFamily.gradeLevel }}</strong></p>
+                </div>
+              </div>
+
+              <!-- Family Members Section -->
+              <div class="members-section">
+                <h3 class="section-title">FAMILY MEMBERS</h3>
+
+                <!-- Approved Members (Parents and Companions) -->
+                <ng-container *ngIf="selectedFamily.membersApproved.length > 0">
+                  <div class="member-card" *ngFor="let member of selectedFamily.membersApproved">
+                    <div class="member-avatar" [class.placeholder]="!member.avatar">
+                      <img *ngIf="member.avatar; else memberPlaceholder" [src]="safeUrl(member.avatar)" alt="member" />
+                      <ng-template #memberPlaceholder><ion-icon name="person-outline"></ion-icon></ng-template>
+                    </div>
+                    <div class="member-info">
+                      <div class="member-name">{{ member.name }}</div>
+                      <div class="member-role" [class]="'role-' + member.role">{{ member.role === 'parent' ? 'Parent' : 'Companion' }}</div>
+                      <div class="member-contact" *ngIf="member.contact">
+                        <ion-icon name="call-outline"></ion-icon>
+                        {{ member.contact }}
+                      </div>
+                    </div>
+                  </div>
+                </ng-container>
+
+                <!-- Pending Members -->
+                <ng-container *ngIf="selectedFamily.membersPending.length > 0">
+                  <div class="pending-header">Pending Requests</div>
+                  <div class="member-card pending" *ngFor="let member of selectedFamily.membersPending">
+                    <div class="member-avatar" [class.placeholder]="!member.avatar">
+                      <img *ngIf="member.avatar; else pendingPlaceholder" [src]="safeUrl(member.avatar)" alt="member" />
+                      <ng-template #pendingPlaceholder><ion-icon name="person-outline"></ion-icon></ng-template>
+                    </div>
+                    <div class="member-info">
+                      <div class="member-name">{{ member.name }}</div>
+                      <div class="member-role pending-badge">Pending</div>
+                      <div class="member-contact" *ngIf="member.contact">
+                        <ion-icon name="call-outline"></ion-icon>
+                        {{ member.contact }}
+                      </div>
+                    </div>
+                  </div>
+                </ng-container>
+
+                <!-- No Members Message -->
+                <div class="no-members" *ngIf="selectedFamily.membersApproved.length === 0 && selectedFamily.membersPending.length === 0">
+                  <ion-icon name="people-outline"></ion-icon>
+                  <p>No family members</p>
+                </div>
+              </div>
+
+              <!-- Schedules Title -->
+              <h3 class="section-title">SCHEDULES</h3>
+
+              <!-- Schedules Horizontal Scroll -->
+              <div class="schedules-scroll-container" *ngIf="getUpcomingSchedules(selectedFamily).length > 0">
+                <div class="schedules-scroll">
+                  <ng-container *ngFor="let sch of getUpcomingSchedules(selectedFamily)">
+                    <div class="schedule-card">
+                      <!-- Date and Status -->
+                      <div class="schedule-card-header">
+                        <div class="schedule-date-badge">
+                          <div class="date-main">{{ sch.date }}</div>
+                          <div class="date-day" *ngIf="sch.day">({{ sch.day }})</div>
+                        </div>
+                        <div class="schedule-status-badge" [class]="'status-' + (sch.status | lowercase)">
+                          <ion-icon [name]="(sch.status | lowercase) === 'completed' ? 'checkmark-circle' : 'time-outline'"></ion-icon>
+                          <span>{{ sch.status }}</span>
+                        </div>
+                      </div>
+
+                      <!-- Time -->
+                      <div class="schedule-time-display">{{ sch.time }}</div>
+
+                      <!-- Child Info -->
+                      <div class="schedule-info-section" *ngIf="sch.childName">
+                        <div class="info-label">CHILD</div>
+                        <div class="info-content">
+                          <div class="avatar-small" [class.placeholder]="!sch.childAvatar">
+                            <img *ngIf="sch.childAvatar; else childPh" [src]="safeUrl(sch.childAvatar)" alt="child" />
+                            <ng-template #childPh><ion-icon name="happy-outline"></ion-icon></ng-template>
+                          </div>
+                          <div class="info-text">
+                            <div class="name">{{ sch.childName }}</div>
+                            <div class="detail" *ngIf="sch.childGrade">{{ sch.childGrade }}</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Fetcher Info -->
+                      <div class="schedule-info-section" *ngIf="sch.fetcherName">
+                        <div class="info-label">FETCHER</div>
+                        <div class="info-content">
+                          <div class="avatar-small" [class.placeholder]="!sch.fetcherAvatar">
+                            <img *ngIf="sch.fetcherAvatar; else fetcherPh" [src]="safeUrl(sch.fetcherAvatar)" alt="fetcher" />
+                            <ng-template #fetcherPh><ion-icon name="person-outline"></ion-icon></ng-template>
+                          </div>
+                          <div class="info-text">
+                            <div class="name">{{ sch.fetcherName }}</div>
+                            <div class="detail">{{ sch.fetcherRole === 'parent' ? 'Parent' : 'Companion' }}</div>
+                            <div class="detail" *ngIf="sch.fetcherContact">{{ sch.fetcherContact }}</div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Created At -->
+                      <div class="schedule-created-at" *ngIf="sch.createdAt">
+                        <ion-icon name="time-outline"></ion-icon>
+                        <span>Created: {{ sch.createdAt }}</span>
+                      </div>
+                    </div>
+                  </ng-container>
+                </div>
+              </div>
+
+              <!-- No Schedules Message -->
+              <div class="no-schedules" *ngIf="getUpcomingSchedules(selectedFamily).length === 0">
+                <ion-icon name="calendar-outline"></ion-icon>
+                <p>No upcoming schedules</p>
+              </div>
+            </div>
+          </ng-container>
+        </ng-container>
+
+      </div>
+    </div>
+  </div>
+</ion-content>

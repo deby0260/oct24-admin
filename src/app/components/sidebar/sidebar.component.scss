@@ -1,0 +1,74 @@
+.sidebar {
+  /* make the teal bar cover the whole sidebar to the bottom */
+  background: #129CAE;
+  height: 100vh;              /* force full viewport height */
+  width: 248px;
+  display: flex;
+  flex-direction: column;
+
+  /* HEADER: image fills the header area */
+  .sidebar-header {
+    height: 96px;             /* make header taller so logo is big */
+    padding: 0;               /* no inner gap so image can fill */
+    background: #129CAE;      /* same teal */
+    border-bottom: 1px solid rgba(255,255,255,0.18);
+    display: block;
+
+    .brand-logo {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain; 
+    }
+  }
+
+  .sidebar-content {
+    flex: 1;
+    overflow-y: auto;
+    background: transparent;  /* inherit teal */
+  }
+
+  /* NAV BLOCK: transparent so the teal shows through */
+  .nav-block {
+    background: transparent;
+    padding: 12px 8px 16px;
+  }
+
+  /* Nav list items on teal */
+  .nav-list {
+    background: transparent;
+    padding: 0 4px;
+
+    ion-item {
+      --background: transparent;
+      --border-color: transparent;
+      --inner-border-width: 0;
+      --padding-start: 14px;
+      --padding-end: 14px;
+      margin: 4px 4px;
+      border-radius: 12px;
+      transition: background 0.18s ease, transform 0.06s ease;
+
+      ion-icon { color: #ffffff; }
+      ion-label { color: #ffffff; font-weight: 600; }
+
+      &:hover { --background: rgba(255,255,255,0.12); }
+
+      &.selected {
+        --background: #ffffff;
+        ion-icon, ion-label { color: #129CAE !important; }
+        transform: translateY(-1px);
+      }
+    }
+  }
+
+  /* Any generic lists inside sidebar keep contrast */
+  ion-list {
+    background: transparent;
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar { min-width: 100%; max-width: 100%; }
+}

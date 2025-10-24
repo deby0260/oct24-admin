@@ -1,0 +1,75 @@
+<ion-content [fullscreen]="true" class="admin-content">
+  <div class="admin-layout">
+    <div class="sidebar-container">
+      <app-sidebar></app-sidebar>
+    </div>
+
+    <div class="main-content">
+      <div class="page-content">
+        <div class="page-header">
+          <div>
+            <h2>Consent Letters</h2>
+            <p>Tap a letter row to expand and view details.</p>
+          </div>
+          <ion-chip *ngIf="!(loading) && (letters$ | async) as letters">
+            <ion-icon name="document-text-outline"></ion-icon>
+            <ion-label>Total Letters: {{ letters.length }}</ion-label>
+          </ion-chip>
+        </div>
+
+        <div class="loading-container" *ngIf="loading">
+          <ion-spinner name="crescent"></ion-spinner>
+          <p>Loading consent letters…</p>
+        </div>
+
+        <div class="empty-state" *ngIf="!loading && errorMsg">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          <h3>Couldn’t load consent letters</h3>
+          <p>{{ errorMsg }}</p>
+        </div>
+
+        <ng-container *ngIf="!loading && !errorMsg">
+          <ng-container *ngIf="(letters$ | async) as letters">
+            <div class="empty-state" *ngIf="letters.length === 0">
+              <ion-icon name="document-text-outline"></ion-icon>
+              <h3>No consent letters yet</h3>
+              <p>Letters from “Consent Letters” will appear here.</p>
+            </div>
+
+            <ion-accordion-group class="letters-accordion" [multiple]="true" *ngIf="letters.length > 0">
+              <ion-accordion *ngFor="let l of letters; trackBy: trackById" [value]="l.id">
+                <ion-item slot="header" lines="full" button>
+                  <ion-icon name="document-text-outline" slot="start"></ion-icon>
+                  <ion-label>
+                    <h3 class="row-title">{{ l.parentName || 'Unnamed Parent' }}</h3>
+                    <p class="row-sub">
+                      <b>Issued:</b> {{ fmtDate(l.dateIssued || l.createdAt) }} •
+                      <b>Valid:</b> {{ l.validUntil || '—' }} •
+                      <b>UID:</b> {{ shortUid(l.uid) }} •
+                      <b>Family:</b> {{ l.familyName || 'Unknown family' }}
+                    </p>
+                  </ion-label>
+                  <ion-chip class="chip-emergency" *ngIf="l.emergencyFetcher" slot="end">Emergency</ion-chip>
+                  <ion-chip class="chip-one" *ngIf="l.oneTimeFetcher" slot="end">One-time</ion-chip>
+                </ion-item>
+
+                <div class="letter-content" slot="content">
+                  <div class="letter-text" *ngIf="l.letter">"{{ l.letter }}"</div>
+
+                  <div class="signature" *ngIf="l.signature">
+                    <div class="sig-label">Signature</div>
+                    <img [src]="l.signature" alt="signature" />
+                    <div class="sig-actions">
+                      <a [href]="l.signature" download="signature.png">Download</a>
+                      <a [href]="l.signature" target="_blank" rel="noopener">Open</a>
+                    </div>
+                  </div>
+                </div>
+              </ion-accordion>
+            </ion-accordion-group>
+          </ng-container>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+</ion-content>
